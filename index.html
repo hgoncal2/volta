@@ -1,0 +1,1414 @@
+<!DOCTYPE html>
+<html lang="pt-PT">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+<title>VOLTA — caminhadas por calorias</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Big+Shoulders+Display:wght@600;700;900&family=JetBrains+Mono:wght@400;500;700&family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.min.css" />
+<style>
+  :root{
+    --bg:#161D17;
+    --bg-2:#1D2620;
+    --panel:#212B22;
+    --panel-2:#283328;
+    --line: rgba(237,230,214,0.08);
+    --paper:#EDE6D6;
+    --accent:#C8702B;
+    --accent-dim: rgba(200,112,43,0.18);
+    --moss:#7FA084;
+    --moss-dim: rgba(127,160,132,0.18);
+    --text:#EDE6D6;
+    --text-dim:#94A398;
+    --danger:#D86A52;
+    --radius: 14px;
+  }
+  *{box-sizing:border-box;}
+  html,body{margin:0;padding:0;}
+  body{
+    background:
+      radial-gradient(ellipse at 20% -10%, rgba(127,160,132,0.10), transparent 50%),
+      var(--bg);
+    color:var(--text);
+    font-family:'Inter',sans-serif;
+    min-height:100vh;
+    display:flex;
+    justify-content:center;
+    -webkit-font-smoothing:antialiased;
+  }
+  .app{
+    width:100%;
+    max-width:480px;
+    min-height:100vh;
+    background:var(--bg-2);
+    display:flex;
+    flex-direction:column;
+    box-shadow:0 0 60px rgba(0,0,0,0.4);
+  }
+
+  /* ---------- HERO ---------- */
+  .hero{
+    position:relative;
+    overflow:hidden;
+    padding:30px 22px 22px;
+    border-bottom:1px solid var(--line);
+  }
+  .hero svg.contours{
+    position:absolute; inset:0;
+    width:100%; height:100%;
+    opacity:0.55;
+    pointer-events:none;
+  }
+  .eyebrow{
+    font-family:'JetBrains Mono',monospace;
+    font-size:11px;
+    letter-spacing:0.18em;
+    text-transform:uppercase;
+    color:var(--moss);
+    margin:0 0 6px;
+    position:relative;
+  }
+  h1{
+    font-family:'Big Shoulders Display',sans-serif;
+    font-weight:900;
+    font-size:46px;
+    line-height:0.85;
+    letter-spacing:0.01em;
+    margin:0;
+    position:relative;
+    color:var(--paper);
+  }
+  .hero p{
+    font-size:13.5px;
+    color:var(--text-dim);
+    max-width:300px;
+    margin:10px 0 0;
+    position:relative;
+    line-height:1.5;
+  }
+
+  /* ---------- PANELS ---------- */
+  main{ padding:18px; display:flex; flex-direction:column; gap:16px; flex:1; }
+  .panel{
+    background:var(--panel);
+    border:1px solid var(--line);
+    border-radius:var(--radius);
+    padding:18px;
+  }
+  .panel-title{
+    font-family:'JetBrains Mono',monospace;
+    font-size:11px;
+    letter-spacing:0.14em;
+    text-transform:uppercase;
+    color:var(--text-dim);
+    margin:0 0 14px;
+    display:flex;
+    align-items:center;
+    gap:8px;
+  }
+  .panel-title::before{
+    content:'';
+    width:7px; height:7px;
+    background:var(--accent);
+    border-radius:50%;
+    display:inline-block;
+  }
+
+  /* ---------- DIAL ---------- */
+  .dial-wrap{
+    display:flex;
+    flex-direction:column;
+    align-items:center;
+    gap:14px;
+    margin-bottom:6px;
+  }
+  .dial-svg{ width:200px; height:200px; }
+  .dial-center{
+    font-family:'JetBrains Mono',monospace;
+  }
+  .dial-kcal{
+    font-size:38px;
+    font-weight:700;
+    fill:var(--paper);
+  }
+  .dial-unit{
+    font-size:11px;
+    fill:var(--text-dim);
+    letter-spacing:0.1em;
+  }
+  input[type=range]{
+    -webkit-appearance:none;
+    width:100%;
+    height:2px;
+    background:var(--line);
+    margin:4px 0 2px;
+  }
+  input[type=range]::-webkit-slider-thumb{
+    -webkit-appearance:none;
+    width:18px; height:18px;
+    border-radius:50%;
+    background:var(--accent);
+    border:3px solid var(--bg-2);
+    box-shadow:0 0 0 1px var(--accent);
+    cursor:pointer;
+    margin-top:-8px;
+  }
+  input[type=range]::-webkit-slider-runnable-track{
+    height:2px; background:var(--line);
+  }
+  input[type=range]::-moz-range-thumb{
+    width:18px; height:18px;
+    border-radius:50%;
+    background:var(--accent);
+    border:3px solid var(--bg-2);
+    cursor:pointer;
+  }
+  .chips{
+    display:flex;
+    gap:8px;
+    flex-wrap:wrap;
+    justify-content:center;
+    margin-top:4px;
+  }
+  .chip{
+    font-family:'JetBrains Mono',monospace;
+    font-size:12px;
+    padding:6px 12px;
+    border-radius:999px;
+    border:1px solid var(--line);
+    background:var(--panel-2);
+    color:var(--text-dim);
+    cursor:pointer;
+    transition:all .15s ease;
+  }
+  .chip:hover{ border-color:var(--accent); color:var(--paper); }
+  .chip.active{
+    background:var(--accent-dim);
+    border-color:var(--accent);
+    color:var(--paper);
+  }
+
+  /* ---------- FIELDS ---------- */
+  .field{ margin-top:16px; }
+  .field label{
+    display:block;
+    font-size:12px;
+    color:var(--text-dim);
+    margin-bottom:7px;
+    font-weight:500;
+  }
+  .field input[type=number], .field input[type=text], .field input[type=password]{
+    width:100%;
+    background:var(--bg-2);
+    border:1px solid var(--line);
+    border-radius:9px;
+    padding:11px 12px;
+    color:var(--paper);
+    font-family:'JetBrains Mono',monospace;
+    font-size:14px;
+  }
+  .field input:focus{
+    outline:none;
+    border-color:var(--accent);
+  }
+  .segmented{
+    display:flex;
+    border:1px solid var(--line);
+    border-radius:9px;
+    overflow:hidden;
+  }
+  .segmented button{
+    flex:1;
+    background:var(--bg-2);
+    border:none;
+    color:var(--text-dim);
+    font-family:'Inter',sans-serif;
+    font-size:12.5px;
+    font-weight:600;
+    padding:10px 4px;
+    cursor:pointer;
+    border-right:1px solid var(--line);
+  }
+  .segmented button:last-child{ border-right:none; }
+  .segmented button.active{
+    background:var(--moss-dim);
+    color:var(--paper);
+  }
+  .loc-row{
+    display:flex;
+    align-items:center;
+    gap:10px;
+    margin-top:16px;
+  }
+  .btn-loc{
+    flex:1;
+    background:var(--bg-2);
+    border:1px dashed var(--line);
+    border-radius:9px;
+    padding:11px 12px;
+    color:var(--text-dim);
+    font-size:12.5px;
+    font-family:'Inter',sans-serif;
+    cursor:pointer;
+    text-align:left;
+    display:flex;
+    align-items:center;
+    gap:8px;
+  }
+  .btn-loc.set{
+    border-style:solid;
+    border-color:var(--moss);
+    color:var(--paper);
+  }
+  details{ margin-top:14px; }
+  summary{
+    font-size:12px;
+    color:var(--text-dim);
+    cursor:pointer;
+    user-select:none;
+  }
+  details .field:first-of-type{ margin-top:12px; }
+  .hint{
+    font-size:11px;
+    color:var(--text-dim);
+    margin-top:7px;
+    line-height:1.5;
+  }
+  .hint a{ color:var(--moss); }
+  .link-btn{
+    background:none;
+    border:none;
+    padding:0;
+    margin-left:6px;
+    color:var(--moss);
+    text-decoration:underline;
+    cursor:pointer;
+    font-size:11px;
+    font-family:'Inter',sans-serif;
+  }
+  .auth-overlay{
+    position:fixed;
+    inset:0;
+    background:var(--bg);
+    display:flex;
+    align-items:center;
+    justify-content:center;
+    z-index:1000;
+    padding:24px;
+  }
+  .auth-box{
+    background:var(--panel);
+    border:1px solid var(--line);
+    border-radius:14px;
+    padding:28px;
+    width:100%;
+    max-width:340px;
+  }
+  .auth-box h2{
+    color:var(--paper);
+    font-family:'Big Shoulders Display',sans-serif;
+    font-size:26px;
+    margin:2px 0 18px;
+  }
+  .route-card{
+    border:1px solid var(--line);
+    border-radius:10px;
+    padding:14px;
+    margin-top:12px;
+  }
+  .route-thumb{
+    width:100%;
+    height:140px;
+    object-fit:cover;
+    border-radius:8px;
+    margin-bottom:10px;
+    background:var(--bg-2);
+    display:block;
+  }
+  .route-tag{
+    display:inline-block;
+    background:var(--accent-dim);
+    color:var(--accent);
+    border-radius:6px;
+    padding:2px 8px;
+    margin:2px 4px 2px 0;
+    font-size:11px;
+    font-family:'Inter',sans-serif;
+  }
+
+  .btn-primary{
+    width:100%;
+    margin-top:18px;
+    background:var(--accent);
+    border:none;
+    border-radius:9px;
+    padding:14px;
+    color:#1B120A;
+    font-family:'Big Shoulders Display',sans-serif;
+    font-weight:700;
+    font-size:18px;
+    letter-spacing:0.03em;
+    cursor:pointer;
+    transition:filter .15s ease, transform .1s ease;
+  }
+  .btn-primary:hover{ filter:brightness(1.08); }
+  .btn-primary:active{ transform:scale(0.99); }
+  .btn-primary:disabled{
+    background:var(--panel-2);
+    color:var(--text-dim);
+    cursor:not-allowed;
+  }
+  .btn-secondary{
+    width:100%;
+    margin-top:12px;
+    background:transparent;
+    border:1px solid var(--line);
+    border-radius:9px;
+    padding:11px;
+    color:var(--text-dim);
+    font-family:'Inter',sans-serif;
+    font-weight:600;
+    font-size:13px;
+    cursor:pointer;
+  }
+  .btn-secondary:hover{ border-color:var(--moss); color:var(--paper); }
+
+  /* ---------- MAP / RESULT ---------- */
+  #map{
+    width:100%;
+    height:280px;
+    border-radius:10px;
+    overflow:hidden;
+    background:var(--panel-2);
+    margin-top:0;
+  }
+  .stats{
+    display:flex;
+    margin-top:14px;
+    border-top:1px solid var(--line);
+    padding-top:14px;
+  }
+  .stat{ flex:1; text-align:center; }
+  .stat-val{
+    font-family:'JetBrains Mono',monospace;
+    font-size:20px;
+    font-weight:700;
+    color:var(--paper);
+  }
+  .stat-label{
+    font-size:10px;
+    letter-spacing:0.08em;
+    text-transform:uppercase;
+    color:var(--text-dim);
+    margin-top:3px;
+  }
+  .stat + .stat{ border-left:1px solid var(--line); }
+
+  .status{
+    font-size:12.5px;
+    padding:11px 12px;
+    border-radius:8px;
+    margin-top:14px;
+    line-height:1.5;
+    display:none;
+  }
+  .status.show{ display:block; }
+  .status.error{ background:rgba(216,106,82,0.12); color:var(--danger); border:1px solid rgba(216,106,82,0.3); }
+  .status.loading{ background:var(--moss-dim); color:var(--moss); border:1px solid rgba(127,160,132,0.3); }
+
+  .empty-map{
+    height:280px;
+    border-radius:10px;
+    background:var(--panel-2);
+    border:1px dashed var(--line);
+    display:flex;
+    align-items:center;
+    justify-content:center;
+    text-align:center;
+    color:var(--text-dim);
+    font-size:12.5px;
+    padding:20px;
+    line-height:1.6;
+  }
+
+  footer{
+    padding:18px 22px 28px;
+    font-size:11px;
+    color:var(--text-dim);
+    text-align:center;
+    font-family:'JetBrains Mono',monospace;
+    letter-spacing:0.04em;
+  }
+
+  @media (prefers-reduced-motion: reduce){
+    *{ transition:none !important; }
+  }
+</style>
+</head>
+<body>
+<div id="authOverlay" class="auth-overlay">
+  <div class="auth-box">
+    <p class="eyebrow">VOLTA</p>
+    <h2>entrar</h2>
+    <div class="field">
+      <label for="authEmail">email</label>
+      <input type="email" id="authEmail" autocomplete="username">
+    </div>
+    <div class="field">
+      <label for="authPassword">password</label>
+      <input type="password" id="authPassword" autocomplete="current-password">
+    </div>
+    <button class="btn-primary" id="authLoginBtn" style="margin-top:18px;">entrar</button>
+    <p class="hint" id="authError" style="display:none;color:#e0846b;"></p>
+  </div>
+</div>
+<div class="app">
+
+  <div class="hero">
+    <svg class="contours" viewBox="0 0 480 200" preserveAspectRatio="none">
+      <path d="M-20,60 Q100,20 240,55 T520,40" stroke="#7FA084" stroke-width="1" fill="none" opacity="0.5"/>
+      <path d="M-20,90 Q110,55 250,88 T520,72" stroke="#7FA084" stroke-width="1" fill="none" opacity="0.4"/>
+      <path d="M-20,120 Q120,90 260,118 T520,104" stroke="#7FA084" stroke-width="1" fill="none" opacity="0.3"/>
+      <path d="M-20,150 Q130,125 270,148 T520,136" stroke="#7FA084" stroke-width="1" fill="none" opacity="0.2"/>
+      <path d="M-20,180 Q140,160 280,178 T520,168" stroke="#7FA084" stroke-width="1" fill="none" opacity="0.12"/>
+    </svg>
+    <p class="eyebrow">percursos por gasto calórico</p>
+    <h1>VOLTA</h1>
+    <p>Define quantas calorias queres gastar. A VOLTA desenha um circuito a pé com essa distância exata — sem ires e voltares pelo mesmo caminho.</p>
+  </div>
+
+  <main>
+
+    <section class="panel">
+      <p class="panel-title">objetivo</p>
+
+      <div class="dial-wrap">
+        <svg class="dial-svg" viewBox="0 0 200 200">
+          <circle cx="100" cy="100" r="86" fill="none" stroke="var(--line)" stroke-width="10"/>
+          <circle id="dialArc" cx="100" cy="100" r="86" fill="none" stroke="var(--accent)" stroke-width="10"
+                  stroke-linecap="round" transform="rotate(-90 100 100)"
+                  stroke-dasharray="540.3" stroke-dashoffset="540.3"/>
+          <text x="100" y="96" text-anchor="middle" class="dial-center dial-kcal" id="dialKcalText">400</text>
+          <text x="100" y="118" text-anchor="middle" class="dial-center dial-unit">KCAL</text>
+        </svg>
+        <input type="range" id="kcalSlider" min="100" max="1000" step="10" value="400">
+        <div class="chips" id="kcalChips">
+          <div class="chip" data-kcal="200">200</div>
+          <div class="chip" data-kcal="300">300</div>
+          <div class="chip active" data-kcal="400">400</div>
+          <div class="chip" data-kcal="500">500</div>
+          <div class="chip" data-kcal="600">600</div>
+        </div>
+      </div>
+
+      <div class="field">
+        <label for="weight">peso (kg)</label>
+        <input type="number" id="weight" value="80" min="35" max="200" step="1">
+      </div>
+
+      <div class="field">
+        <label>ritmo</label>
+        <div class="segmented" id="paceSeg">
+          <button data-pace="slow" data-met="2.8" data-speed="4.5">lento · 4,5 km/h</button>
+          <button data-pace="moderate" data-met="3.5" data-speed="5.5" class="active">moderado · 5,5 km/h</button>
+          <button data-pace="fast" data-met="5.0" data-speed="6.5">rápido · 6,5 km/h</button>
+        </div>
+      </div>
+
+      <div class="loc-row">
+        <button class="btn-loc" id="locBtn">📍 usar localização atual</button>
+      </div>
+      <p class="hint" id="locHint">arrasta o marcador no mapa para ajustar o ponto de partida.</p>
+
+      <div class="field">
+        <label for="mustVisitInput">paragem obrigatória (opcional)</label>
+        <input type="text" id="mustVisitInput" placeholder="ex: Continente Loulé">
+        <button class="btn-secondary" id="mustVisitSearchBtn" type="button" style="margin-top:10px;">🔍 procurar e marcar no mapa</button>
+        <p class="hint" id="mustVisitResult" style="display:none;"></p>
+      </div>
+
+      <details>
+        <summary>chave da API de rotas (necessária)</summary>
+        <div class="field">
+          <label for="apiKey">openrouteservice.org — chave gratuita</label>
+          <input type="password" id="apiKey" placeholder="cola aqui a tua chave">
+        </div>
+        <p class="hint">Cria uma chave grátis em <a href="https://openrouteservice.org/dev/#/signup" target="_blank" rel="noopener">openrouteservice.org/dev</a> (plano gratuito, sem cartão).</p>
+        <button class="btn-secondary" id="saveKeyBtn" type="button" style="margin-top:10px;">💾 guardar chave na nuvem (sincronizar entre dispositivos)</button>
+      </details>
+
+      <button class="btn-primary" id="generateBtn">gerar percurso</button>
+      <div class="status" id="statusBox"></div>
+    </section>
+
+    <section class="panel">
+      <p class="panel-title">percurso</p>
+      <div id="mapWrap">
+        <div class="empty-map" id="emptyMap">o mapa aparece aqui assim que gerares um percurso.<br>define a localização e o objetivo acima.</div>
+        <div id="map" style="display:none;"></div>
+      </div>
+      <div class="stats" id="statsBox" style="display:none;">
+        <div class="stat"><div class="stat-val" id="statDist">—</div><div class="stat-label">distância</div></div>
+        <div class="stat"><div class="stat-val" id="statTime">—</div><div class="stat-label">tempo</div></div>
+        <div class="stat"><div class="stat-val" id="statKcal">—</div><div class="stat-label">kcal est.</div></div>
+      </div>
+      <button class="btn-secondary" id="regenBtn" style="display:none;">gerar outro percurso</button>
+      <button class="btn-secondary" id="gmapsBtn" style="display:none;">abrir no Google Maps</button>
+      <p class="hint" id="gmapsHint" style="display:none;">o Google Maps recalcula o trajeto com o seu próprio motor de rotas e só aceita até 9 pontos intermédios — em troços com muitas curvas o traçado pode não corresponder exatamente ao mapa acima.</p>
+      <button class="btn-secondary" id="gpxBtn" style="display:none;">exportar GPX</button>
+      <p class="hint" id="gpxHint" style="display:none;">ficheiro com o traçado exato (sem recálculo) — importa numa app como Komoot, Strava ou Google Maps ("adicionar ficheiro").</p>
+      <button class="btn-secondary" id="saveRouteBtn" style="display:none;">💾 guardar percurso</button>
+      <div class="field" id="saveTagsField" style="display:none;">
+        <label for="saveLocationInput">local fixo (paragem obrigatória, se houver)</label>
+        <input type="text" id="saveLocationInput" placeholder="ex: Aldi">
+        <label for="saveTimeInput" style="margin-top:10px;">tempo (edita se o Google Maps mudou ligeiramente)</label>
+        <input type="text" id="saveTimeInput" placeholder="ex: 1h20">
+        <label for="saveTagsInput" style="margin-top:10px;">tags (separadas por vírgula)</label>
+        <input type="text" id="saveTagsInput" placeholder="ex: manhã, trabalho, longa">
+        <label for="saveLinkInput" style="margin-top:10px;">link do Google Maps (opcional — usa este se já o editaste manualmente para remover becos sem saída)</label>
+        <input type="text" id="saveLinkInput" placeholder="cola aqui o link editado, ou deixa em branco para usar o gerado automaticamente">
+        <button class="btn-primary" id="confirmSaveBtn" style="margin-top:10px;">confirmar</button>
+      </div>
+    </section>
+
+    <section class="panel">
+      <p class="panel-title">os teus percursos guardados</p>
+      <div class="field">
+        <label for="tagFilterInput">filtrar por tag</label>
+        <input type="text" id="tagFilterInput" placeholder="ex: trabalho">
+      </div>
+      <div class="field">
+        <label for="locationFilterInput">filtrar por local fixo</label>
+        <input type="text" id="locationFilterInput" placeholder="ex: Aldi">
+      </div>
+      <div id="savedRoutesList"></div>
+      <p class="hint" id="savedRoutesEmpty">ainda não guardaste nenhum percurso.</p>
+    </section>
+
+    <section class="panel">
+      <p class="panel-title">guardar link manualmente</p>
+      <p class="hint">para links que editaste à mão no Google Maps (ex: removeste becos sem saída) — guarda o link tal como ficou, com a tua própria estimativa de tempo.</p>
+      <div class="field">
+        <label for="manualLinkInput">link do Google Maps</label>
+        <input type="text" id="manualLinkInput" placeholder="cola aqui o link">
+      </div>
+      <div class="field">
+        <label for="manualTagsInput">tags (separadas por vírgula)</label>
+        <input type="text" id="manualTagsInput" placeholder="ex: manhã, trabalho, longa">
+      </div>
+      <div class="field">
+        <label for="manualTimeInput">tempo estimado</label>
+        <input type="text" id="manualTimeInput" placeholder="ex: 1h50">
+      </div>
+      <button class="btn-primary" id="saveManualLinkBtn" style="margin-top:14px;">guardar link</button>
+    </section>
+
+  </main>
+
+  <footer>OPENROUTESERVICE · OPENSTREETMAP · LEAFLET</footer>
+</div>
+
+<script src="https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.min.js"></script>
+<script src="config.js" onerror="window.VOLTA_API_KEY=''"></script>
+<script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-app-compat.js"></script>
+<script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-auth-compat.js"></script>
+<script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore-compat.js"></script>
+<script>
+  firebase.initializeApp({
+    apiKey: "AIzaSyAQsKtVo_0BHfiVqbAmm2zmVYX9jNNGI9Y",
+    authDomain: "volta-bf080.firebaseapp.com",
+    projectId: "volta-bf080",
+    storageBucket: "volta-bf080.firebasestorage.app",
+    messagingSenderId: "769254200898",
+    appId: "1:769254200898:web:a31bd1d66ccb50a7b53fdb"
+  });
+</script>
+<script>
+(function(){
+  // ---- state ----
+  let kcal = 400;
+  let weight = 80;
+  let pace = { met:3.5, speed:5.5 };
+  let startLat = 37.1391, startLon = -8.0204; // Loulé, Portugal — default until geolocation/drag sets it
+  let locationConfirmed = false;
+  let map, marker, routeLine;
+  let lastRouteCoords = null;
+  let lastRouteStats = null; // {distanceKm, estKcal}
+  let mustVisit = null; // {lat, lon, label}
+  let mustVisitMarker = null;
+
+  // ---- auth ----
+  let userDocRef = null;
+  let routesColRef = null;
+  let unsubscribeRoutes = null;
+  let allSavedRoutes = [];
+
+  const authOverlay = document.getElementById('authOverlay');
+  const authEmail = document.getElementById('authEmail');
+  const authPassword = document.getElementById('authPassword');
+  const authLoginBtn = document.getElementById('authLoginBtn');
+  const authError = document.getElementById('authError');
+
+  authLoginBtn.addEventListener('click', async () => {
+    authError.style.display = 'none';
+    try{
+      await firebase.auth().signInWithEmailAndPassword(authEmail.value.trim(), authPassword.value);
+    }catch(err){
+      authError.textContent = 'Login falhou: ' + (err.message || 'verifica email/password.');
+      authError.style.display = 'block';
+    }
+  });
+
+  firebase.auth().onAuthStateChanged(async user => {
+    if(user){
+      authOverlay.style.display = 'none';
+      userDocRef = firebase.firestore().collection('users').doc(user.uid);
+      routesColRef = userDocRef.collection('routes');
+      try{
+        const snap = await userDocRef.get();
+        if(snap.exists && snap.data().orsApiKey) apiKeyInput.value = snap.data().orsApiKey;
+      }catch(err){ /* Firestore not ready yet — key still works manually */ }
+      watchSavedRoutes();
+    } else {
+      authOverlay.style.display = 'flex';
+      userDocRef = null;
+      routesColRef = null;
+      if(unsubscribeRoutes){ unsubscribeRoutes(); unsubscribeRoutes = null; }
+    }
+  });
+
+  function haversineKm(lat1,lon1,lat2,lon2){
+    const R = 6371;
+    const dLat = (lat2-lat1)*Math.PI/180;
+    const dLon = (lon2-lon1)*Math.PI/180;
+    const a = Math.sin(dLat/2)**2 + Math.cos(lat1*Math.PI/180)*Math.cos(lat2*Math.PI/180)*Math.sin(dLon/2)**2;
+    return 2*R*Math.asin(Math.sqrt(a));
+  }
+  function nearestPointOnRoute(coords, lat, lon){
+    let index = 0, distKm = Infinity;
+    coords.forEach((c,i) => {
+      const d = haversineKm(c[0], c[1], lat, lon);
+      if(d < distKm){ distKm = d; index = i; }
+    });
+    return { index, distKm };
+  }
+  async function geocodePlace(query, lat, lon){
+    // ask for several candidates and pick the one nearest to the start point —
+    // for chain names (eg. "aldi") Nominatim's #1 relevance match is often the
+    // most "important" branch globally, not the closest one to the user.
+    const delta = 0.25; // ~25km bias box around the start point
+    const viewbox = `${lon-delta},${lat+delta},${lon+delta},${lat-delta}`;
+    const biased = `https://nominatim.openstreetmap.org/search?format=json&limit=5&viewbox=${viewbox}&bounded=1&countrycodes=pt&q=${encodeURIComponent(query)}`;
+    let results = await (await fetch(biased, { headers:{ 'Accept-Language':'pt-PT' } })).json();
+    if(!results.length){
+      const unbiased = `https://nominatim.openstreetmap.org/search?format=json&limit=5&countrycodes=pt&q=${encodeURIComponent(query)}`;
+      results = await (await fetch(unbiased, { headers:{ 'Accept-Language':'pt-PT' } })).json();
+    }
+    if(!results.length) return null;
+    const r = results.reduce((closest, candidate) => {
+      const d = haversineKm(lat, lon, Number(candidate.lat), Number(candidate.lon));
+      return d < closest.d ? { r:candidate, d } : closest;
+    }, { r:results[0], d:haversineKm(lat, lon, Number(results[0].lat), Number(results[0].lon)) }).r;
+    return { lat:Number(r.lat), lon:Number(r.lon), label:r.display_name.split(',').slice(0,2).join(',') };
+  }
+
+  // ---- dial ----
+  const ARC_LEN = 540.3; // 2*pi*86
+  const slider = document.getElementById('kcalSlider');
+  const dialArc = document.getElementById('dialArc');
+  const dialText = document.getElementById('dialKcalText');
+  const chips = document.querySelectorAll('.chip');
+
+  function setKcal(v){
+    kcal = Math.max(100, Math.min(1000, v));
+    slider.value = kcal;
+    dialText.textContent = kcal;
+    const frac = (kcal-100)/(1000-100);
+    dialArc.setAttribute('stroke-dashoffset', ARC_LEN - frac*ARC_LEN);
+    chips.forEach(c => c.classList.toggle('active', Number(c.dataset.kcal)===kcal));
+  }
+  slider.addEventListener('input', e => setKcal(Number(e.target.value)));
+  chips.forEach(c => c.addEventListener('click', () => setKcal(Number(c.dataset.kcal))));
+  setKcal(400);
+
+  // ---- weight ----
+  const weightInput = document.getElementById('weight');
+  weightInput.addEventListener('input', () => {
+    const v = Number(weightInput.value);
+    if(v>0) weight = v;
+  });
+
+  // ---- pace segmented ----
+  document.querySelectorAll('#paceSeg button').forEach(btn=>{
+    btn.addEventListener('click', ()=>{
+      document.querySelectorAll('#paceSeg button').forEach(b=>b.classList.remove('active'));
+      btn.classList.add('active');
+      pace = { met:Number(btn.dataset.met), speed:Number(btn.dataset.speed) };
+    });
+  });
+
+  // ---- status helper ----
+  const statusBox = document.getElementById('statusBox');
+  function showStatus(msg, type){
+    statusBox.textContent = msg;
+    statusBox.className = 'status show ' + type;
+  }
+  function hideStatus(){
+    statusBox.className = 'status';
+  }
+
+  // ---- map init ----
+  function initMap(){
+    if(map) return;
+    document.getElementById('emptyMap').style.display = 'none';
+    document.getElementById('map').style.display = 'block';
+    map = L.map('map', { zoomControl:false }).setView([startLat, startLon], 14);
+    L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png', {
+      attribution: '&copy; OpenStreetMap',
+      maxZoom: 19
+    }).addTo(map);
+    L.control.zoom({ position:'bottomright' }).addTo(map);
+
+    const startIcon = L.divIcon({
+      className:'',
+      html:'<div style="width:16px;height:16px;border-radius:50%;background:#C8702B;border:3px solid #EDE6D6;box-shadow:0 0 0 2px rgba(0,0,0,0.3);"></div>',
+      iconSize:[16,16], iconAnchor:[8,8]
+    });
+    marker = L.marker([startLat, startLon], { draggable:true, icon:startIcon }).addTo(map);
+    marker.on('dragend', () => {
+      const p = marker.getLatLng();
+      startLat = p.lat; startLon = p.lng;
+      locationConfirmed = true;
+      updateLocBtn();
+    });
+  }
+
+  const locBtn = document.getElementById('locBtn');
+  const locHint = document.getElementById('locHint');
+  function updateLocBtn(){
+    locBtn.classList.add('set');
+    locBtn.textContent = '📍 ponto de partida definido';
+    locHint.textContent = 'arrasta o marcador no mapa para ajustar o ponto de partida.';
+  }
+
+  locBtn.addEventListener('click', () => {
+    if(!navigator.geolocation){
+      showStatus('O teu navegador não permite obter localização. Usa o mapa para arrastar o marcador.', 'error');
+      initMap();
+      return;
+    }
+    locBtn.textContent = '📍 a localizar...';
+    navigator.geolocation.getCurrentPosition(
+      pos => {
+        startLat = pos.coords.latitude;
+        startLon = pos.coords.longitude;
+        locationConfirmed = true;
+        initMap();
+        map.setView([startLat, startLon], 15);
+        marker.setLatLng([startLat, startLon]);
+        updateLocBtn();
+        hideStatus();
+      },
+      err => {
+        showStatus('Não consegui aceder à tua localização. Define o ponto arrastando o marcador no mapa.', 'error');
+        initMap();
+        locBtn.textContent = '📍 usar localização atual';
+      },
+      { enableHighAccuracy:true, timeout:8000 }
+    );
+  });
+
+  // ---- mandatory stop ----
+  const mustVisitInput = document.getElementById('mustVisitInput');
+  const mustVisitSearchBtn = document.getElementById('mustVisitSearchBtn');
+  const mustVisitResult = document.getElementById('mustVisitResult');
+
+  function removeMustVisit(){
+    mustVisit = null;
+    if(mustVisitMarker){ map.removeLayer(mustVisitMarker); mustVisitMarker = null; }
+    mustVisitResult.style.display = 'none';
+    mustVisitInput.value = '';
+  }
+
+  function showMustVisitResult(){
+    mustVisitResult.style.display = 'block';
+    mustVisitResult.innerHTML = `✓ <strong>${mustVisit.label}</strong>`;
+    const removeBtn = document.createElement('button');
+    removeBtn.className = 'link-btn';
+    removeBtn.textContent = 'remover';
+    removeBtn.type = 'button';
+    removeBtn.addEventListener('click', removeMustVisit);
+    mustVisitResult.appendChild(removeBtn);
+  }
+
+  mustVisitSearchBtn.addEventListener('click', async () => {
+    const q = mustVisitInput.value.trim();
+    if(!q) return;
+    mustVisitSearchBtn.disabled = true;
+    mustVisitSearchBtn.textContent = 'a procurar...';
+    mustVisitResult.style.display = 'none';
+    try{
+      const place = await geocodePlace(q, startLat, startLon);
+      if(!place){
+        mustVisitResult.style.display = 'block';
+        mustVisitResult.textContent = 'Não encontrei esse local. Tenta um nome mais específico.';
+        return;
+      }
+      mustVisit = place;
+      initMap();
+      if(mustVisitMarker) map.removeLayer(mustVisitMarker);
+      const stopIcon = L.divIcon({
+        className:'',
+        html:'<div style="width:14px;height:14px;border-radius:50%;background:#3B6E5E;border:3px solid #EDE6D6;box-shadow:0 0 0 2px rgba(0,0,0,0.3);"></div>',
+        iconSize:[14,14], iconAnchor:[7,7]
+      });
+      mustVisitMarker = L.marker([place.lat, place.lon], { icon:stopIcon }).addTo(map);
+      map.setView([place.lat, place.lon], 15);
+      showMustVisitResult();
+    }catch(err){
+      mustVisitResult.style.display = 'block';
+      mustVisitResult.textContent = 'Erro ao procurar o local. Tenta novamente.';
+    }finally{
+      mustVisitSearchBtn.disabled = false;
+      mustVisitSearchBtn.textContent = '🔍 procurar e marcar no mapa';
+    }
+  });
+
+  // ---- route generation ----
+  const generateBtn = document.getElementById('generateBtn');
+  const regenBtn = document.getElementById('regenBtn');
+  const gmapsBtn = document.getElementById('gmapsBtn');
+  const gmapsHint = document.getElementById('gmapsHint');
+  const gpxBtn = document.getElementById('gpxBtn');
+  const gpxHint = document.getElementById('gpxHint');
+  const statsBox = document.getElementById('statsBox');
+  const apiKeyInput = document.getElementById('apiKey');
+  if(typeof VOLTA_API_KEY !== 'undefined' && VOLTA_API_KEY) apiKeyInput.value = VOLTA_API_KEY;
+
+  const saveKeyBtn = document.getElementById('saveKeyBtn');
+  saveKeyBtn.addEventListener('click', async () => {
+    if(!userDocRef) return;
+    const key = apiKeyInput.value.trim();
+    if(!key) return;
+    await userDocRef.set({ orsApiKey:key }, { merge:true });
+    showStatus('Chave guardada na nuvem.', 'loading');
+    setTimeout(hideStatus, 2000);
+  });
+
+  const saveRouteBtn = document.getElementById('saveRouteBtn');
+  const saveTagsField = document.getElementById('saveTagsField');
+  const saveTagsInput = document.getElementById('saveTagsInput');
+  const saveLinkInput = document.getElementById('saveLinkInput');
+  const saveLocationInput = document.getElementById('saveLocationInput');
+  const saveTimeInput = document.getElementById('saveTimeInput');
+  const confirmSaveBtn = document.getElementById('confirmSaveBtn');
+  const tagFilterInput = document.getElementById('tagFilterInput');
+  const locationFilterInput = document.getElementById('locationFilterInput');
+  const savedRoutesListEl = document.getElementById('savedRoutesList');
+  const savedRoutesEmpty = document.getElementById('savedRoutesEmpty');
+  const manualLinkInput = document.getElementById('manualLinkInput');
+  const manualTagsInput = document.getElementById('manualTagsInput');
+  const manualTimeInput = document.getElementById('manualTimeInput');
+  const saveManualLinkBtn = document.getElementById('saveManualLinkBtn');
+
+  saveManualLinkBtn.addEventListener('click', async () => {
+    if(!routesColRef) return;
+    const url = manualLinkInput.value.trim();
+    if(!url){ showStatus('Cola um link do Google Maps antes de guardar.', 'error'); return; }
+    const tags = manualTagsInput.value.split(',').map(t => t.trim()).filter(Boolean);
+    await routesColRef.add({
+      gmapsUrl: url,
+      tags,
+      customTime: manualTimeInput.value.trim() || null,
+      manual: true,
+      createdAt: firebase.firestore.FieldValue.serverTimestamp()
+    });
+    manualLinkInput.value = '';
+    manualTagsInput.value = '';
+    manualTimeInput.value = '';
+    showStatus('Link guardado.', 'loading');
+    setTimeout(hideStatus, 2000);
+  });
+
+  saveRouteBtn.addEventListener('click', () => {
+    const showing = saveTagsField.style.display === 'none';
+    saveTagsField.style.display = showing ? 'block' : 'none';
+    if(showing){
+      saveLocationInput.value = mustVisit ? mustVisit.label : '';
+      if(lastRouteStats) saveTimeInput.value = formatTime(distanceKmToStats(lastRouteStats.distanceKm).hours);
+    }
+  });
+
+  confirmSaveBtn.addEventListener('click', async () => {
+    if(!routesColRef || !lastRouteCoords) return;
+    const tags = saveTagsInput.value.split(',').map(t => t.trim()).filter(Boolean);
+    await routesColRef.add({
+      coords: lastRouteCoords.map(c => ({ lat:c[0], lon:c[1] })), // Firestore disallows arrays-of-arrays
+      tags,
+      location: saveLocationInput.value.trim() || null,
+      customTime: saveTimeInput.value.trim() || null,
+      distanceKm: lastRouteStats ? lastRouteStats.distanceKm : null,
+      estKcal: lastRouteStats ? lastRouteStats.estKcal : null,
+      gmapsUrl: saveLinkInput.value.trim() || buildGoogleMapsUrl(lastRouteCoords),
+      createdAt: firebase.firestore.FieldValue.serverTimestamp()
+    });
+    saveTagsInput.value = '';
+    saveLinkInput.value = '';
+    saveLocationInput.value = '';
+    saveTimeInput.value = '';
+    saveTagsField.style.display = 'none';
+    showStatus('Percurso guardado.', 'loading');
+    setTimeout(hideStatus, 2000);
+  });
+
+  tagFilterInput.addEventListener('input', renderSavedRoutes);
+  locationFilterInput.addEventListener('input', renderSavedRoutes);
+
+  function watchSavedRoutes(){
+    if(unsubscribeRoutes) unsubscribeRoutes();
+    unsubscribeRoutes = routesColRef.orderBy('createdAt', 'desc').onSnapshot(snap => {
+      allSavedRoutes = snap.docs.map(d => {
+        const data = d.data();
+        return { id:d.id, ...data, coords: data.coords ? data.coords.map(p => [p.lat, p.lon]) : null };
+      });
+      renderSavedRoutes();
+    });
+  }
+
+  function loadSavedRoute(r){
+    initMap();
+    if(routeLine) map.removeLayer(routeLine);
+    routeLine = L.polyline(r.coords, { color:'#C8702B', weight:4, opacity:0.9 }).addTo(map);
+    map.fitBounds(routeLine.getBounds(), { padding:[24,24] });
+    lastRouteCoords = r.coords;
+    lastRouteStats = { distanceKm:r.distanceKm, estKcal:r.estKcal };
+    const { hours } = distanceKmToStats(r.distanceKm || 0);
+    document.getElementById('statDist').textContent = (r.distanceKm||0).toFixed(1)+' km';
+    document.getElementById('statTime').textContent = formatTime(hours);
+    document.getElementById('statKcal').textContent = r.estKcal ?? '—';
+    statsBox.style.display = 'flex';
+    gmapsBtn.style.display = 'block';
+    gmapsHint.style.display = 'block';
+    gpxBtn.style.display = 'block';
+    gpxHint.style.display = 'block';
+    saveRouteBtn.style.display = 'block';
+    window.scrollTo({ top:0, behavior:'smooth' });
+  }
+
+  const linkPreviewCache = {};
+  async function fetchLinkPreviewImage(url){
+    if(linkPreviewCache[url] !== undefined) return linkPreviewCache[url];
+    try{
+      const resp = await fetch(`https://api.microlink.io/?url=${encodeURIComponent(url)}&screenshot=true&meta=false`);
+      const json = await resp.json();
+      const img = json?.data?.screenshot?.url || null;
+      linkPreviewCache[url] = img;
+      return img;
+    }catch(e){
+      linkPreviewCache[url] = null;
+      return null;
+    }
+  }
+
+  function renderSavedRoutes(){
+    const tagFilter = tagFilterInput.value.trim().toLowerCase();
+    const locFilter = locationFilterInput.value.trim().toLowerCase();
+    const list = allSavedRoutes.filter(r =>
+      (!tagFilter || (r.tags||[]).some(t => t.toLowerCase().includes(tagFilter))) &&
+      (!locFilter || (r.location||'').toLowerCase().includes(locFilter))
+    );
+    savedRoutesEmpty.style.display = list.length ? 'none' : 'block';
+    savedRoutesEmpty.textContent = allSavedRoutes.length ? 'nenhum percurso com esse filtro.' : 'ainda não guardaste nenhum percurso.';
+    savedRoutesListEl.innerHTML = '';
+    list.forEach(r => {
+      const card = document.createElement('div');
+      card.className = 'route-card';
+      const tagsHtml = (r.tags||[]).map(t => `<span class="route-tag">${t}</span>`).join('') || '<span class="hint">sem tags</span>';
+      const statsLine = r.manual
+        ? `link guardado manualmente${r.customTime ? ' · ' + r.customTime : ''}`
+        : `${(r.distanceKm||0).toFixed(1)} km · ${r.estKcal ?? '—'} kcal${r.customTime ? ' · ' + r.customTime : ''}`;
+      const locationHtml = r.location ? `<div class="route-tag" style="background:var(--bg-2);color:var(--moss);">📍 ${r.location}</div>` : '';
+      card.innerHTML = `<div>${locationHtml}${tagsHtml}</div><div class="hint" style="margin-top:6px;">${statsLine}</div>`;
+
+      const linkUrl = r.gmapsUrl || (r.coords ? buildGoogleMapsUrl(r.coords) : null);
+      let miniMapEl = null;
+      if(r.coords){
+        miniMapEl = document.createElement('div');
+        miniMapEl.className = 'route-thumb';
+        miniMapEl.id = 'thumb-' + r.id;
+        card.insertBefore(miniMapEl, card.firstChild);
+      } else if(linkUrl){
+        const thumb = document.createElement('img');
+        thumb.className = 'route-thumb';
+        thumb.alt = 'preview do mapa';
+        thumb.style.display = 'none';
+        card.insertBefore(thumb, card.firstChild);
+        fetchLinkPreviewImage(linkUrl).then(src => {
+          if(src){ thumb.src = src; thumb.style.display = 'block'; }
+        });
+      }
+
+      const openBtn = document.createElement('button');
+      openBtn.className = 'btn-secondary';
+      openBtn.style.marginTop = '8px';
+      openBtn.textContent = 'abrir no Google Maps';
+      openBtn.addEventListener('click', () => window.open(r.gmapsUrl || buildGoogleMapsUrl(r.coords), '_blank', 'noopener'));
+      card.appendChild(openBtn);
+
+      if(r.coords){
+        const loadBtn = document.createElement('button');
+        loadBtn.className = 'btn-secondary';
+        loadBtn.style.marginTop = '8px';
+        loadBtn.textContent = 'carregar no mapa';
+        loadBtn.addEventListener('click', () => loadSavedRoute(r));
+        card.insertBefore(loadBtn, openBtn);
+
+        const gpxDlBtn = document.createElement('button');
+        gpxDlBtn.className = 'btn-secondary';
+        gpxDlBtn.style.marginTop = '8px';
+        gpxDlBtn.textContent = 'exportar GPX';
+        gpxDlBtn.addEventListener('click', () => downloadGpx(r.coords));
+        card.appendChild(gpxDlBtn);
+      }
+
+      const editLinkBtn = document.createElement('button');
+      editLinkBtn.className = 'link-btn';
+      editLinkBtn.style.marginTop = '8px';
+      editLinkBtn.textContent = 'editar link';
+      editLinkBtn.addEventListener('click', () => {
+        const newUrl = prompt('Cola o link do Google Maps (ex: já editado para remover becos sem saída):', r.gmapsUrl || '');
+        if(newUrl && newUrl.trim()) routesColRef.doc(r.id).set({ gmapsUrl:newUrl.trim() }, { merge:true });
+      });
+
+      const editLocationBtn = document.createElement('button');
+      editLocationBtn.className = 'link-btn';
+      editLocationBtn.style.marginTop = '8px';
+      editLocationBtn.textContent = 'editar local';
+      editLocationBtn.addEventListener('click', () => {
+        const newLoc = prompt('Local fixo deste percurso (ex: Aldi):', r.location || '');
+        if(newLoc !== null) routesColRef.doc(r.id).set({ location:newLoc.trim() || null }, { merge:true });
+      });
+
+      const editTimeBtn = document.createElement('button');
+      editTimeBtn.className = 'link-btn';
+      editTimeBtn.style.marginTop = '8px';
+      editTimeBtn.textContent = 'editar tempo';
+      editTimeBtn.addEventListener('click', () => {
+        const newTime = prompt('Tempo real (ex: 1h20, depois de editares no Google Maps):', r.customTime || '');
+        if(newTime !== null) routesColRef.doc(r.id).set({ customTime:newTime.trim() || null }, { merge:true });
+      });
+
+      const removeBtn = document.createElement('button');
+      removeBtn.className = 'link-btn';
+      removeBtn.style.marginTop = '8px';
+      removeBtn.textContent = 'remover';
+      removeBtn.addEventListener('click', () => routesColRef.doc(r.id).delete());
+
+      card.appendChild(document.createElement('br'));
+      card.appendChild(editLinkBtn);
+      card.appendChild(editLocationBtn);
+      card.appendChild(editTimeBtn);
+      card.appendChild(removeBtn);
+      savedRoutesListEl.appendChild(card);
+
+      // Leaflet needs the container attached (with real layout size) before
+      // it can measure tiles correctly — only safe to init after this point.
+      if(miniMapEl){
+        const miniMap = L.map(miniMapEl, {
+          zoomControl:false, attributionControl:false, dragging:false,
+          scrollWheelZoom:false, doubleClickZoom:false, boxZoom:false,
+          keyboard:false, touchZoom:false, tap:false
+        });
+        L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png', { maxZoom:19 }).addTo(miniMap);
+        const miniLine = L.polyline(r.coords, { color:'#C8702B', weight:3, opacity:0.9 }).addTo(miniMap);
+        miniMap.fitBounds(miniLine.getBounds(), { padding:[8,8] });
+      }
+    });
+  }
+
+  function buildGpx(coords){
+    const points = coords.map(c => `      <trkpt lat="${c[0]}" lon="${c[1]}"></trkpt>`).join('\n');
+    return `<?xml version="1.0" encoding="UTF-8"?>
+<gpx version="1.1" creator="VOLTA" xmlns="http://www.topografix.com/GPX/1/1">
+  <trk>
+    <name>Percurso VOLTA</name>
+    <trkseg>
+${points}
+    </trkseg>
+  </trk>
+</gpx>
+`;
+  }
+
+  function perpendicularDistanceKm(pt, a, b){
+    // equirectangular projection around 'a' — fine for the short distances involved
+    const lat0 = a[0] * Math.PI/180;
+    const toXY = p => [ (p[1]-a[1]) * Math.cos(lat0) * 111.32, (p[0]-a[0]) * 111.32 ];
+    const [x, y] = toXY(pt);
+    const [x2, y2] = toXY(b);
+    if(x2 === 0 && y2 === 0) return Math.hypot(x, y);
+    const t = Math.max(0, Math.min(1, (x*x2 + y*y2) / (x2*x2 + y2*y2)));
+    return Math.hypot(x - t*x2, y - t*y2);
+  }
+  function isDeadEndSpike(points, i, span){
+    // true if the path sharply reverses direction around index i — a real
+    // cul-de-sac in the road network. Forcing a waypoint right on its tip makes
+    // Google walk in and out of it, even when the original route never does.
+    const lo = Math.max(0, i-span);
+    const hi = Math.min(points.length-1, i+span);
+    if(lo === i || hi === i) return false;
+    const v1 = [points[i][0]-points[lo][0], points[i][1]-points[lo][1]];
+    const v2 = [points[hi][0]-points[i][0], points[hi][1]-points[i][1]];
+    const mag1 = Math.hypot(v1[0], v1[1]), mag2 = Math.hypot(v2[0], v2[1]);
+    if(mag1 === 0 || mag2 === 0) return false;
+    const cos = (v1[0]*v2[0] + v1[1]*v2[1]) / (mag1*mag2);
+    return cos < -0.8; // direction flipped by more than ~145°
+  }
+  function localLoopiness(points, cum, i, spanKm){
+    // ratio of path walked vs. straight-line distance covered, in a small
+    // neighbourhood around i. A "praceta"/cul-de-sac/residential turning loop
+    // makes you walk a lot to get barely anywhere net — high ratio. A normal
+    // street, even a curvy one, stays close to 1.
+    let lo = i, hi = i;
+    while(lo > 0 && cum[i] - cum[lo] < spanKm) lo--;
+    while(hi < points.length-1 && cum[hi] - cum[i] < spanKm) hi++;
+    if(lo === hi) return 1;
+    const pathLen = cum[hi] - cum[lo];
+    const straight = haversineKm(points[lo][0], points[lo][1], points[hi][0], points[hi][1]);
+    if(straight < 0.02) return 99; // barely moved net despite walking — definitely a loop/dead-end
+    return pathLen / straight;
+  }
+  function pickRouteWaypointIndices(points, k){
+    // split the route into k equal-distance windows (guarantees every stretch of
+    // the loop gets covered — picking purely by sharpest-turn can leave whole
+    // long arcs with zero waypoints, letting Google route them via a completely
+    // different, longer road), then within each window pick the point that
+    // deviates most from that window's own chord — its sharpest turn — skipping
+    // any candidate that sits on a dead-end spike or a residential loop/cul-de-sac,
+    // since forcing a waypoint there makes Google detour in and back out of it.
+    if(points.length <= k) return points.map((_, i) => i);
+    const cum = [0];
+    for(let i=1; i<points.length; i++){
+      cum.push(cum[i-1] + haversineKm(points[i-1][0], points[i-1][1], points[i][0], points[i][1]));
+    }
+    const total = cum[cum.length-1];
+    const indices = [];
+    for(let s=0; s<k; s++){
+      let loIdx = cum.findIndex(d => d >= total*s/k);
+      if(loIdx === -1) loIdx = points.length-1;
+      let hiIdx = cum.findIndex(d => d >= total*(s+1)/k);
+      if(hiIdx === -1) hiIdx = points.length-1;
+      if(hiIdx <= loIdx) hiIdx = Math.min(loIdx+1, points.length-1);
+      const candidates = [];
+      for(let i=loIdx; i<=hiIdx; i++){
+        candidates.push({ i, d: perpendicularDistanceKm(points[i], points[loIdx], points[hiIdx]) });
+      }
+      candidates.sort((a, b) => b.d - a.d);
+      let bestIdx = hiIdx;
+      for(const c of candidates){
+        if(!isDeadEndSpike(points, c.i, 4) && localLoopiness(points, cum, c.i, 0.12) < 1.8){
+          bestIdx = c.i;
+          break;
+        }
+      }
+      indices.push(bestIdx);
+    }
+    return [...new Set(indices)].sort((a,b) => a-b);
+  }
+
+  function buildGoogleMapsUrl(coords){
+    const origin = `${startLat},${startLon}`;
+    const inner = coords.slice(1, -1); // drop endpoints, which sit ~on the start point for a round trip
+    const maxWaypoints = 9; // hard cap from Google's URL scheme — no way around it per link
+
+    const forcedIdx = mustVisit ? nearestPointOnRoute(inner, mustVisit.lat, mustVisit.lon).index : null;
+    const slots = maxWaypoints - (forcedIdx !== null ? 1 : 0);
+
+    let chosenIdx = pickRouteWaypointIndices(inner, Math.min(slots, inner.length));
+    if(forcedIdx !== null) chosenIdx = [...chosenIdx, forcedIdx];
+    chosenIdx = [...new Set(chosenIdx)].sort((a,b) => a-b);
+
+    const MIN_GAP_KM = 0.15;
+    const ptOf = i => (i === forcedIdx) ? [mustVisit.lat, mustVisit.lon] : inner[i];
+    const kept = forcedIdx !== null ? [forcedIdx] : [];
+    const keptPts = [...kept.map(ptOf), [startLat, startLon]];
+    for(const i of chosenIdx){
+      if(i === forcedIdx) continue;
+      const p = ptOf(i);
+      const tooClose = keptPts.some(q => haversineKm(p[0], p[1], q[0], q[1]) < MIN_GAP_KM);
+      if(!tooClose){ kept.push(i); keptPts.push(p); }
+    }
+    kept.sort((a,b) => a-b);
+
+    const waypoints = kept
+      .map(i => (i === forcedIdx) ? `${mustVisit.lat},${mustVisit.lon}` : `${inner[i][0]},${inner[i][1]}`)
+      .join('|');
+    const params = new URLSearchParams({ api:'1', origin, destination:origin, travelmode:'walking' });
+    let url = `https://www.google.com/maps/dir/?${params.toString()}`;
+    if(waypoints) url += `&waypoints=${encodeURIComponent(waypoints)}`;
+    return url;
+  }
+
+  function kcalToDistanceKm(targetKcal){
+    const hours = targetKcal / (pace.met * weight);
+    return hours * pace.speed;
+  }
+  function distanceKmToStats(distKm){
+    const hours = distKm / pace.speed;
+    const estKcal = Math.round(pace.met * weight * hours);
+    return { hours, estKcal };
+  }
+  function formatTime(hours){
+    const totalMin = Math.round(hours*60);
+    const h = Math.floor(totalMin/60);
+    const m = totalMin%60;
+    return h>0 ? `${h}h${String(m).padStart(2,'0')}` : `${m}min`;
+  }
+
+  async function generateRoute(){
+    const key = apiKeyInput.value.trim();
+    if(!key){
+      showStatus('Cola a tua chave gratuita da openrouteservice.org no campo "chave da API de rotas" antes de gerar.', 'error');
+      return;
+    }
+    if(!weight || weight<=0){
+      showStatus('Indica o teu peso para calcular o gasto calórico.', 'error');
+      return;
+    }
+    initMap();
+    if(!locationConfirmed){
+      showStatus('A usar Loulé como ponto de partida por defeito — usa "localização atual" ou arrasta o marcador para o teu sítio real.', 'loading');
+    } else {
+      showStatus('a gerar percurso...', 'loading');
+    }
+
+    const distKm = kcalToDistanceKm(kcal);
+    const distM = Math.round(distKm*1000);
+
+    generateBtn.disabled = true;
+    regenBtn.disabled = true;
+
+    try{
+      const resp = await fetch('https://api.openrouteservice.org/v2/directions/foot-walking/geojson', {
+        method:'POST',
+        headers:{
+          'Authorization': key,
+          'Content-Type':'application/json'
+        },
+        body: JSON.stringify({
+          coordinates: [[startLon, startLat]],
+          options: {
+            round_trip: {
+              length: distM,
+              points: 4,
+              seed: Math.floor(Math.random()*1000000)
+            }
+          },
+          instructions: false
+        })
+      });
+
+      if(!resp.ok){
+        const errText = await resp.text();
+        let msg = 'A API de rotas devolveu um erro.';
+        if(resp.status===401 || resp.status===403) msg = 'Chave da API inválida ou sem permissões. Confirma a chave em openrouteservice.org/dev.';
+        else if(resp.status===429) msg = 'Limite de pedidos da API atingido por agora. Tenta novamente dentro de momentos.';
+        throw new Error(msg);
+      }
+
+      const data = await resp.json();
+      const feature = data.features[0];
+      const coords = feature.geometry.coordinates.map(c => [c[1], c[0]]); // lon,lat -> lat,lon
+      const realDistKm = feature.properties.summary.distance/1000;
+
+      let finalCoords = coords;
+      let finalDistKm = realDistKm;
+      let detourWarning = '';
+
+      if(mustVisit){
+        const { index, distKm:gapKm } = nearestPointOnRoute(coords, mustVisit.lat, mustVisit.lon);
+        if(gapKm > 0.03){
+          const nearest = coords[index];
+          const spurResp = await fetch('https://api.openrouteservice.org/v2/directions/foot-walking/geojson', {
+            method:'POST',
+            headers:{ 'Authorization': key, 'Content-Type':'application/json' },
+            body: JSON.stringify({
+              coordinates: [[nearest[1], nearest[0]], [mustVisit.lon, mustVisit.lat]],
+              instructions: false
+            })
+          });
+          if(spurResp.ok){
+            const spurData = await spurResp.json();
+            const spurFeature = spurData.features[0];
+            const outbound = spurFeature.geometry.coordinates.map(c => [c[1], c[0]]);
+            const inbound = [...outbound].reverse();
+            const spurDistKm = spurFeature.properties.summary.distance/1000;
+            finalCoords = [
+              ...coords.slice(0, index+1),
+              ...outbound.slice(1),
+              ...inbound.slice(1),
+              ...coords.slice(index+1)
+            ];
+            finalDistKm = realDistKm + spurDistKm*2;
+          } else {
+            detourWarning = ' (não foi possível desviar até à paragem obrigatória — tenta outra vez)';
+          }
+        }
+      }
+
+      if(routeLine) map.removeLayer(routeLine);
+      routeLine = L.polyline(finalCoords, { color:'#C8702B', weight:4, opacity:0.9 }).addTo(map);
+      map.fitBounds(routeLine.getBounds(), { padding:[24,24] });
+      marker.setLatLng([startLat,startLon]);
+      lastRouteCoords = finalCoords;
+
+      const { hours, estKcal } = distanceKmToStats(finalDistKm);
+      lastRouteStats = { distanceKm:finalDistKm, estKcal };
+      document.getElementById('statDist').textContent = finalDistKm.toFixed(1)+' km';
+      document.getElementById('statTime').textContent = formatTime(hours);
+      document.getElementById('statKcal').textContent = estKcal;
+      statsBox.style.display = 'flex';
+      regenBtn.style.display = 'block';
+      gmapsBtn.style.display = 'block';
+      gmapsHint.style.display = 'block';
+      gpxBtn.style.display = 'block';
+      gpxHint.style.display = 'block';
+      saveRouteBtn.style.display = 'block';
+      if(detourWarning) showStatus('Percurso gerado' + detourWarning, 'error');
+      else hideStatus();
+
+    }catch(err){
+      showStatus(err.message || 'Não foi possível gerar o percurso. Tenta outra vez.', 'error');
+    }finally{
+      generateBtn.disabled = false;
+      regenBtn.disabled = false;
+    }
+  }
+
+  generateBtn.addEventListener('click', generateRoute);
+  regenBtn.addEventListener('click', generateRoute);
+  gmapsBtn.addEventListener('click', () => {
+    if(!lastRouteCoords) return;
+    window.open(buildGoogleMapsUrl(lastRouteCoords), '_blank', 'noopener');
+  });
+
+  function downloadGpx(coords){
+    if(!coords) return;
+    const blob = new Blob([buildGpx(coords)], { type:'application/gpx+xml' });
+    const url = URL.createObjectURL(blob);
+    const a = document.createElement('a');
+    a.href = url;
+    a.download = 'percurso-volta.gpx';
+    document.body.appendChild(a);
+    a.click();
+    document.body.removeChild(a);
+    URL.revokeObjectURL(url);
+  }
+
+  gpxBtn.addEventListener('click', () => downloadGpx(lastRouteCoords));
+
+})();
+</script>
+</body>
+</html>
